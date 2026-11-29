@@ -56,6 +56,7 @@ Required:
 
 Optional:
 
+- `FabricPluginDocumentOnlyNodeIDs` (array of strings) hides registered node IDs from the node browser while keeping them available to saved graphs. Use the node ID without the plug-in prefix.
 - `FabricPluginDisplayName`
 - `FabricPluginAuthor`
 - `FabricPluginDescription`

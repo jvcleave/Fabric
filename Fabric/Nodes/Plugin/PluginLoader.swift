@@ -278,11 +278,14 @@ public final class PluginLoader
 
         nodeClasses.append(contentsOf: principalClass?.additionalNodeClasses() ?? [])
 
+        let documentOnlyIDs = Set(bundle.object(forInfoDictionaryKey: "FabricPluginDocumentOnlyNodeIDs") as? [String] ?? [])
         for nodeClass in nodeClasses
         {
+            let nodeID = Self.rootNodeID(from: String(describing: nodeClass))
             try registerNodeClass(nodeClass,
                                   pluginID: pluginInfo.id,
-                                  existingNodeNames: existingNodeNames)
+                                  existingNodeNames: existingNodeNames,
+                                  includeWrapper: !documentOnlyIDs.contains(nodeID))
         }
 
         loadedPlugins[pluginInfo.id] = pluginInfo
