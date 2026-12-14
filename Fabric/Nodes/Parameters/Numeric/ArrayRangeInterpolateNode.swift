@@ -9,15 +9,15 @@ import Satin
 public final class ArrayRangeInterpolateNode: NumericTypeAgnosticNode
 {
     public override class var name: String { "Array Range Interpolate" }
-    public override class var nodeType: Node.NodeType { .Parameter(parameterType: .Numeric) }
+    public override class var nodeType: Node.NodeType { .Parameter(parameterType: .Array) }
     override public class var nodeExecutionMode: Node.ExecutionMode { .Processor }
     override public class var nodeTimeMode: Node.TimeMode { .None }
     override public class var nodeDescription: String { "Generates an array interpolated from From to To using the selected easing function." }
     public override class var supportedPortTypes: [PortType] { interpolatableSingleTypes }
 
-    override public class func registerPorts(context: Context) -> [(name: String, port: Port)]
+    override public class func registerPorts() -> [(name: String, port: Port)]
     {
-        super.registerPorts(context: context) + [
+        super.registerPorts() + [
             ("inputCount", ParameterPort(parameter: IntParameter("Count", 6, 0, StreamElementCount.fieldMaximum, .inputfield, "Number of elements to generate"))),
             ("inputEasing", ParameterPort(parameter: StringParameter("Easing", "Linear", TweenEasing.titles, .dropdown, "Easing function applied to the interpolation")))
         ]

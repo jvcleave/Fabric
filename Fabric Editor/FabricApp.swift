@@ -39,6 +39,7 @@ struct FabricApp: App {
 
             ViewCommands()
             GraphCanvasZoomCommands()
+            HelpCommands()
 
             CommandGroup(after: .appInfo)
             {
@@ -89,7 +90,7 @@ struct DocumentCommands:Commands
             Button("Paste")
             {
                 if self.isCanvasFocused {
-                    graph?.pasteNodesFromPasteboard()
+                    self.document?.editingContext.pasteNodes()
                 }
                 else
                 {
@@ -186,6 +187,17 @@ struct ViewCommands: Commands {
             .keyboardShortcut("l", modifiers: [.command, .option])
             .disabled(document == nil)
 
+            Divider()
+
+            Button("Auto Layout Selected Nodes") {
+                // Operate on the graph the user is currently looking
+                // at (a subgraph if they've drilled in), not the
+                // document's root.
+                document?.editingContext.currentGraph.autoLayoutSelection()
+            }
+            .keyboardShortcut("l", modifiers: [.command, .shift,])
+            .disabled(document?.editingContext.currentGraph.selectedNodes.isEmpty ?? true)
+            
             Divider()
         }
 

@@ -146,6 +146,7 @@ public final class FabricCoreNodesPlugin: NSObject, FabricPlugin
         // Compose
         GeometryComposeNode.self,
         GeometryDecomposeNode.self,
+        SplatGeometryNode.self,
         
         // Basic Planar Geometry
         PlaneGeometryNode.self,
@@ -206,6 +207,10 @@ public final class FabricCoreNodesPlugin: NSObject, FabricPlugin
         
         ComposePointsNode.self,
         DecomposePointsNode.self,
+
+        // Loader
+        PointLoaderNode.self,
+        GaussianSplatLoaderNode.self,
 
         // Points
         PointsCountNode.self,
@@ -285,6 +290,7 @@ public final class FabricCoreNodesPlugin: NSObject, FabricPlugin
         StandardMaterialNode.self,
         PBRMaterialNode.self,
         DisplacementMaterialNode.self,
+        GaussianSplatMaterialNode.self,
     ]
 
     private static var imageNodeClasses: [Node.Type]
@@ -376,9 +382,6 @@ public final class FabricCoreNodesPlugin: NSObject, FabricPlugin
             TweenNode.self,
             RepeatNode.self,
             RippleRepeatNode.self,
-            PairwiseDistanceArrayNode.self,
-            ArrayRangeInterpolateNode.self,
-            ArrayResampleTypeAgnosticNode.self,
 
             // Parameter · Boolean
             BooleanLogicNode.self,
@@ -458,6 +461,10 @@ public final class FabricCoreNodesPlugin: NSObject, FabricPlugin
             ArrayReverseNode.self,
             ArrayShuffleNode.self,
             ArrayQueueNode.self,
+
+            PairwiseDistanceArrayNode.self,
+            ArrayRangeInterpolateNode.self,
+            ArrayResampleTypeAgnosticNode.self,
 
 //            LinePointsNode.self,
 //            RingPointsNode.self,

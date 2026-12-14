@@ -18,12 +18,12 @@ public final class GeometryComposeNode: BaseGeometryNode
 
     override public class var nodeDescription: String { "Draws points as geometry for any material: as points, sized by their Sizes, or as lines or triangles through them, in order or in the order Connectivity gives. Connectivity is a stream of point indices with its own count: six indices draw two triangles from four points, and -1 restarts a Line Strip or Triangle Strip. Unwired, every point is drawn in order; wired but empty, nothing is. Their attributes are bound as they are, without copying. The inverse of Geometry Decompose." }
 
-    override public class func registerPorts(context: Context) -> [(name: String, port: Port)]
+    override public class func registerPorts() -> [(name: String, port: Port)]
     {
         [
             ("inputPoints", NodePort<Satin.Points>(name: "Points", kind: .Inlet, description: "The points to draw")),
             ("inputConnectivity", NodePort<GPUStream<Int>>(name: "Connectivity", kind: .Inlet, description: "Which points to draw, in order, by index, with -1 restarting a strip. Unwired, every point in order")),
-        ] + super.registerPorts(context: context)
+        ] + super.registerPorts()
     }
 
     public var inputPoints: NodePort<Satin.Points> { port(named: "inputPoints") }
@@ -155,7 +155,7 @@ public final class GeometryComposeNode: BaseGeometryNode
                     throw ConnectivityProblem.outOfRange(index: index, value: value)
                 }
             }
-            return (ElementBuffer(adopting: stream.attribute.buffer, type: .uint32, count: count, byteOffset: layout.byteOffset), nil)
+            return (ElementBuffer(adopting: stream.attribute.buffer, count: count, byteOffset: layout.byteOffset), nil)
         }
 
         guard let compiled = indexPreparation.pipelines, let pipelines = GPUIndexPreparation.Pipelines(compiled) else

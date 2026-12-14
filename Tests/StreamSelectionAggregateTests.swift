@@ -16,9 +16,9 @@ struct StreamSelectionAggregateTests
         override class var nodeExecutionMode: Node.ExecutionMode { .Consumer }
         override class var nodeTimeMode: Node.TimeMode { .None }
         override class var nodeDescription: String { "Pulls values for tests" }
-        override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
+        override class func registerPorts() -> [(name: String, port: Fabric.Port)]
         {
-            super.registerPorts(context: context) + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
+            super.registerPorts() + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
         }
         var input: NodePort<PortValue> { port(named: "input") }
     }
@@ -172,6 +172,28 @@ struct StreamSelectionAggregateTests
         compare.setSource(.value, for: "b")
         let back: NodePort<Float>? = compare.findPort(named: "inputBValue")
         #expect(back?.value == 7)
+    }
+
+    @Test("An operand with a default keeps its value through saving and opening")
+    func operandValueWithDefaultSavesAndOpens() throws
+    {
+        guard let harness = GraphExecutionTestHarness(renderWidth: 16, renderHeight: 16) else { return }
+        let remap = StreamRemapNode(context: harness.context, strategy: PortType.Float)
+        try setValue(remap, "inputInputMaximumValue", Float(4))
+        try setValue(remap, "inputOutputMaximumValue", Float(5))
+
+        let data = try JSONEncoder().encode(remap)
+        let decoder = JSONDecoder()
+        decoder.context = DecoderContext(documentContext: harness.context)
+        let opened = try decoder.decode(StreamRemapNode.self, from: data)
+        let inputMaximum: NodePort<Float>? = opened.findPort(named: "inputInputMaximumValue")
+        let outputMaximum: NodePort<Float>? = opened.findPort(named: "inputOutputMaximumValue")
+        #expect(inputMaximum?.value == 4)
+        #expect(outputMaximum?.value == 5)
+
+        let fresh = StreamRemapNode(context: harness.context, strategy: PortType.Float)
+        let defaultMaximum: NodePort<Float>? = fresh.findPort(named: "inputOutputMaximumValue")
+        #expect(defaultMaximum?.value == 1, "a new node still starts at its default")
     }
 
     // MARK: Range, Remap, Transform
@@ -774,9 +796,9 @@ struct StreamSelectionAggregateTests
         override class var nodeExecutionMode: Node.ExecutionMode { .Provider }
         override class var nodeTimeMode: Node.TimeMode { .None }
         override class var nodeDescription: String { "Supplies a distinct stream for each iteration" }
-        override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
+        override class func registerPorts() -> [(name: String, port: Fabric.Port)]
         {
-            super.registerPorts(context: context) + [("output", NodePort<GPUStream<Float>>(name: "Stream", kind: .Outlet))]
+            super.registerPorts() + [("output", NodePort<GPUStream<Float>>(name: "Stream", kind: .Outlet))]
         }
         var output: NodePort<GPUStream<Float>> { port(named: "output") }
         var streams: [GPUStream<Float>] = []
@@ -795,9 +817,9 @@ struct StreamSelectionAggregateTests
         override class var nodeExecutionMode: Node.ExecutionMode { .Consumer }
         override class var nodeTimeMode: Node.TimeMode { .None }
         override class var nodeDescription: String { "Records values for tests" }
-        override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
+        override class func registerPorts() -> [(name: String, port: Fabric.Port)]
         {
-            super.registerPorts(context: context) + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
+            super.registerPorts() + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
         }
         var input: NodePort<PortValue> { port(named: "input") }
         var recorded: [PortValue?] = []

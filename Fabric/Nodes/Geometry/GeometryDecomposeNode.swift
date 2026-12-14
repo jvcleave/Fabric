@@ -20,9 +20,9 @@ public final class GeometryDecomposeNode: Node
     override public class var nodeTimeMode: Node.TimeMode { .None }
     override public class var nodeDescription: String { "Takes geometry apart into Points, with every per-vertex attribute by name, and Connectivity, a stream of point indices with its own count: six indices can draw two triangles from four points. Geometry drawn in order gives the indices 0, 1, 2 and so on, so wiring both into Geometry Compose draws it again; set Geometry Compose's Primitive to match. Edit the points with Get and Points Set Attribute, and the indices like any Int stream. Skinned geometry keeps its joints but not its pose; tessellated and posed geometry can't be taken apart." }
 
-    override public class func registerPorts(context: Context) -> [(name: String, port: Port)]
+    override public class func registerPorts() -> [(name: String, port: Port)]
     {
-        super.registerPorts(context: context) + [
+        super.registerPorts() + [
             ("inputGeometry", NodePort<Geometry>(name: "Geometry", kind: .Inlet, description: "The geometry to take apart")),
             ("outputPoints", NodePort<Satin.Points>(name: "Points", kind: .Outlet, description: "Every vertex, with each of its attributes by name")),
             ("outputConnectivity", NodePort<GPUStream<Int>>(name: "Connectivity", kind: .Outlet, description: "The point indices the geometry draws by, -1 restarting a strip")),
@@ -132,7 +132,6 @@ public final class GeometryDecomposeNode: Node
         case .posed: return "A posed view draws another geometry in its own pose; take the source geometry apart instead"
         case .missingPosition: return "The geometry has no positions"
         case let .indexOutOfRange(position, value): return "Index \(position) is \(value), too large for a stream of Ints"
-        case .gpuShortIndices: return "The geometry's 16-bit indices are on the GPU only, and can't be widened without a GPU pass yet"
         }
     }
 }

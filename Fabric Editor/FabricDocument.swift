@@ -243,6 +243,12 @@ class FabricDocument: FileDocument
 
             graph.rewriteFileReferences(relativeTo: directoryURL)
         }
+        else if SampleLibrary.contains(documentURL)
+        {
+            // A sample is read-only, so it's edited as a duplicate saved elsewhere:
+            // absolute references still reach the app's assets from there.
+            graph.rewriteFileReferences(relativeTo: nil, resolvingAgainst: directoryURL)
+        }
         else
         {
             // Opening a graph installs its base without moving its references.
@@ -340,7 +346,9 @@ class FabricDocument: FileDocument
             startTime: exportConfiguration.startTime,
             duration: exportConfiguration.duration,
             frameRate: exportConfiguration.frameRate,
-            codec: exportConfiguration.codec
+            codec: exportConfiguration.codec,
+            colorOutput: exportConfiguration.colorOutput,
+            includesTransparency: exportConfiguration.includesTransparency
         )
 
         let exporter = GraphMovieExporter(

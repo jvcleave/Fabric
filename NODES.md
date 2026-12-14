@@ -16,6 +16,7 @@ A list of Nodes (planned and implemented) for Fabric.
 - [x] UV (Visual texture coordinates)
 - [x] Displace (Luminosity / RGB Based Displacement shader)
 - [x] MatCap (shading from a lit-sphere image, no lights)
+- [x] Gaussian Splat (splat points as 3D Gaussians, with view-dependent color from their spherical harmonics; draw back to front with Points Sort)
 - Every material's Settings choose its Point Sprite: None (default, no sprite controls), Square, Disc (soft round points) or Image (an image on each point); Point Size appears beside the sprite controls when enabled; meshes of triangles are unaffected
 - Every material's Shadow Alpha input chooses how alpha shapes its shadow: Automatic (default: Hashed with Alpha blending, Cutoff for disc and image points, Opaque otherwise), Opaque, Cutoff (casts and draws only where alpha reaches Shadow Alpha Cutoff) or Hashed (casts with a chance equal to alpha, for soft, partial shadows); disc and image points cast shadows of their own shape
 
@@ -48,6 +49,9 @@ A list of Nodes (planned and implemented) for Fabric.
 - [x] Tesselated Text (2D)
 - [x] Extruded Text (3D)
 - [x] Stroke Geometry
+- [x] Point Loader (a .ply, .pcd, .xyz or .pts point cloud → points with bounds, plus normals, colors and a custom `intensity` when the file has them; see Point clouds and Gaussian splats)
+- [x] Gaussian Splat Loader (a .ply, .splat, .spz or .sog scene → points with colors, scales, rotations and spherical harmonics; a .trigsbin or .splat4d scene plays at Time, streaming from disk)
+- [x] Splat Geometry (splat points → one camera-facing quad per splat for the Gaussian Splat material, with no size limit, drawn in Order)
 - [x] Points Compose (streams → published points without copying, with optional normals, colors, sizes, texture coordinates, scales, rotations and custom attributes; equal counts, a GPU count draws indirectly)
 - [x] Points Set Attribute (adds or replaces one attribute of published points with a stream, without copying: a canonical attribute takes its own stream type, a custom one a name and 1 to 4 components; one element per point)
 - [x] Geometry Compose (published points and optional Connectivity, a stream of point indices with its own count → geometry, as points, lines or triangles; -1 restarts a strip; indices a GPU pass wrote are packed and checked on the GPU)
@@ -86,7 +90,7 @@ A list of Nodes (planned and implemented) for Fabric.
 - [x] Stream Compute (a Metal function writes typed streams from the streams it reads; count from Count or an input, GPU counts included)
 - [x] Stream from Image (an image's colors and texture coordinates as streams, every Step pixels)
 - [x] Stream Feedback (last frame's stream, to keep state such as particle positions; Initial on the first frame and on Reset)
-- [x] Stream Math (elementwise add, subtract, multiply, divide, power, min, max, modulo, multiply add, as Number Math does; dividing or Modulo by 0 gives 0; Operation a parameter; B and C each a value or a stream, chosen in Settings; C used only by Multiply Add)
+- [x] Stream Math (elementwise add, subtract, multiply, divide, power, min, max, modulo, multiply add, as Number Math does; dividing or Modulo by 0 gives 0; Operation a parameter; B and C each a value or a stream, chosen in Settings; C used only by Multiply Add, A × B + C as one fma)
 - [x] Stream Blend (Value Blend for streams: each element of Source toward Target by Blend Amount, extrapolating outside 0 to 1; Target and Blend Amount each a value or a stream, chosen in Settings)
 - [x] Stream Function (Number Function on every element: sine, cosine, tangent, their inverses, log, log10, exp, abs, with the same guards; the function a parameter)
 - [x] Stream Compare (each Float or Int element of A against B: less, less or equal, greater, greater or equal, equal, not equal, an Operation parameter, with Tolerance for Float equality; Bool stream out; B a value or a stream, chosen in Settings)
@@ -619,6 +623,27 @@ Array nodes are type-agnostic and can work with any compatible Fabric port type 
  
  
 
+
+### Point clouds and Gaussian splats
+
+Point Loader publishes only what the file has, so its points draw through Geometry Compose (Point) with any material that has a Point Sprite. Points without color take the material's.
+
+| Attribute | From |
+|---|---|
+| position | `x y z` |
+| color, optional | PLY `red green blue [alpha]`, `diffuse_*`, or a splat file's `f_dc_*` and `opacity`; PCD `rgb` / `rgba`; XYZ columns |
+| normal, optional | PLY `nx ny nz`, unless all zero as splat files write them; PCD `normal_x/y/z`; XYZ columns |
+| intensity, custom, optional | PLY `intensity` / `scalar_intensity`; PCD `intensity`; XYZ and PTS columns, as stored |
+
+XYZ and PTS columns go by their number: 3 `x y z`; 4 adds intensity; 6 adds normals when the sampled rows are unit vectors, else colors; 7 is `x y z intensity r g b`; 9 is `x y z r g b nx ny nz`. PCD may be ascii, binary or binary_compressed. LAS, LAZ, E57 and compressed PLY are not read.
+
+Splat points carry `position`, `color` (linear opacity in alpha), `scale`, `rotation` and, when the scene has them, `sh`, which stays with the points but is too wide for a stream. Draw them with Splat Geometry, Points Sort's Order wired into its Order, and the Gaussian Splat material. Points Sort's camera is in the points' own space. Geometry Compose (Point) also works, but caps splats at 511 pixels.
+
+A .sog is read bundled (one ZIP), versions 2 and 3; version 3's opacity above 1 is clamped to 1, and its fourth SH band dropped. A loose `meta.json` folder and streamed SOG (`lod-meta.json`) are not read.
+
+Center & Fit on either loader moves the points to the origin and scales their largest side to 1 unit, as on Model Mesh, but into the points themselves, splat sizes included. Splats go by all but the outermost 1% of centers on each axis, so strays don't shrink the subject, and a 4D scene by its first moment.
+
+Both loaders have an Execution Policy in Settings, not an input, starting Synchronous: the file, and a 4D scene's segment at Time, load before the frame goes on, so an export always has them. Asynchronous keeps rendering and sends them in a later frame; an offscreen render does not wait for them. It runs outside the deferred-result system below, which would hold a frame slot for the whole load.
 
 ### Count inputs
 

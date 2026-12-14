@@ -9,15 +9,15 @@ import Satin
 public final class ArrayResampleTypeAgnosticNode: NumericTypeAgnosticNode
 {
     public override class var name: String { "Array Resample" }
-    public override class var nodeType: Node.NodeType { .Parameter(parameterType: .Numeric) }
+    public override class var nodeType: Node.NodeType { .Parameter(parameterType: .Array) }
     override public class var nodeExecutionMode: Node.ExecutionMode { .Processor }
     override public class var nodeTimeMode: Node.TimeMode { .None }
     override public class var nodeDescription: String { "Resamples a numeric array to a new count using type-appropriate interpolation." }
     public override class var supportedPortTypes: [PortType] { interpolatableArrayTypes }
 
-    override public class func registerPorts(context: Context) -> [(name: String, port: Port)]
+    override public class func registerPorts() -> [(name: String, port: Port)]
     {
-        super.registerPorts(context: context) + [
+        super.registerPorts() + [
             ("inputCount", ParameterPort(parameter: IntParameter("Count", 6, 0, StreamElementCount.fieldMaximum, .inputfield, "Desired output element count")))
         ]
     }

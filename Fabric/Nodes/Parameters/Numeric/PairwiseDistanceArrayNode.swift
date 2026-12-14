@@ -8,16 +8,16 @@ import Satin
 
 public final class PairwiseDistanceArrayNode: NumericTypeAgnosticNode
 {
-    public override class var name: String { "Pairwise Distance Array" }
-    public override class var nodeType: Node.NodeType { .Parameter(parameterType: .Numeric) }
+    public override class var name: String { "Array Pairwise Distance" }
+    public override class var nodeType: Node.NodeType { .Parameter(parameterType: .Array) }
     override public class var nodeExecutionMode: Node.ExecutionMode { .Processor }
     override public class var nodeTimeMode: Node.TimeMode { .None }
     override public class var nodeDescription: String { "Computes one distance per pair of elements from two numeric arrays using zip-shortest." }
     public override class var supportedPortTypes: [PortType] { singleNumericTypes.map { .Array(portType: $0) } }
 
-    override public class func registerPorts(context: Context) -> [(name: String, port: Port)]
+    override public class func registerPorts() -> [(name: String, port: Port)]
     {
-        super.registerPorts(context: context) + [
+        super.registerPorts() + [
             ("inputMetric", metricParameter("Distance calculation method")),
             ("outputDistances", NodePort<ContiguousArray<Float>>(name: "Distances", kind: .Outlet, description: "Per-element distances"))
         ]

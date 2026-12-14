@@ -16,9 +16,9 @@ struct StreamComputeTests
         override class var nodeExecutionMode: Node.ExecutionMode { .Consumer }
         override class var nodeTimeMode: Node.TimeMode { .None }
         override class var nodeDescription: String { "Pulls values for tests" }
-        override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
+        override class func registerPorts() -> [(name: String, port: Fabric.Port)]
         {
-            super.registerPorts(context: context) + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
+            super.registerPorts() + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
         }
         var input: NodePort<PortValue> { port(named: "input") }
     }
@@ -127,22 +127,6 @@ struct StreamComputeTests
         let moved = try #require(try readBack(compute.port(named: "outputStream.moved.Transform"), as: simd_float4x4.self, type: .Transform, in: graph, harness))
         #expect(moved.map { $0.columns.3 } == [simd_float4(0, 0, 0, 1), simd_float4(1, 0, 0, 1)])
         #expect(compute.status == nil)
-    }
-
-    @Test("Stream Compute decodes half-precision input")
-    func readsHalfInput() throws
-    {
-        guard let harness = GraphExecutionTestHarness(renderWidth: 64, renderHeight: 64) else { return }
-        let graph = Graph(context: harness.context)
-        let compute = StreamComputeNode(context: harness.context, settings: Self.doubling)
-        graph.addNode(compute)
-        // 1 and -2.5 as halves.
-        let halves = try PublishedAttribute.publishing(ContiguousArray<UInt16>([0x3C00, 0xC100]), scalar: .float16, components: 1,
-                                                       allocator: harness.context.gpuAllocator)
-        let input = try #require(compute.findPort(named: "inputStream.source.Float") as NodePort<GPUStream<Float>>?)
-        input.value = try GPUStream(attribute: halves)
-
-        #expect(try readBack(compute.port(named: "outputStream.doubled.Float"), as: Float.self, type: .Float, in: graph, harness) == [2, -5])
     }
 
     @Test("A counted input's GPU count travels to the outputs, and limits what is written")

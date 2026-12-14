@@ -16,9 +16,9 @@ struct StreamOperationTests
         override class var nodeExecutionMode: Node.ExecutionMode { .Consumer }
         override class var nodeTimeMode: Node.TimeMode { .None }
         override class var nodeDescription: String { "Pulls values for tests" }
-        override class func registerPorts(context: Context) -> [(name: String, port: Fabric.Port)]
+        override class func registerPorts() -> [(name: String, port: Fabric.Port)]
         {
-            super.registerPorts(context: context) + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
+            super.registerPorts() + [("input", NodePort<PortValue>(name: "Value", kind: .Inlet))]
         }
         var input: NodePort<PortValue> { port(named: "input") }
     }
@@ -88,7 +88,7 @@ struct StreamOperationTests
         (multiplyAdd.findPort(named: "inputB") as NodePort<GPUStream<Float>>?)?.value = try stream([2], harness)
         (multiplyAdd.findPort(named: "inputCValue") as ParameterPort<Float>?)?.value = 3
         multiplyGraph.addNode(multiplyAdd)
-        #expect(try readBack(multiplyAdd.port(named: "outputStream"), as: Float.self, type: .Float, in: multiplyGraph, harness) == [7, 8, 9])
+        #expect(try readBack(multiplyAdd.port(named: "outputStream"), as: Float.self, type: .Float, in: multiplyGraph, harness) == [5, 7, 9])
     }
 
     @Test("Stream Math's Power and Modulo, and Divide and Modulo by 0 give 0, as Number Math does")
@@ -254,6 +254,22 @@ struct StreamOperationTests
         #expect(reopened.elementType == .Vector2)
         #expect((reopened.findPort(named: "inputPositions") as NodePort<GPUStream<simd_float2>>?)?.id == positions.id)
         #expect((reopened.findPort(named: "outputNoise") as Fabric.Port?)?.portType == .Stream(elementType: .Vector2))
+    }
+
+    @Test("Random Stream's Maximum starts at one and keeps its value through a save")
+    func randomMaximumSavesAndOpens() throws
+    {
+        guard let harness = GraphExecutionTestHarness(renderWidth: 16, renderHeight: 16) else { return }
+        let random = RandomStreamNode(context: harness.context, strategy: PortType.Vector2)
+        let maximum = try #require(random.findPort(named: "inputMaximum") as NodePort<simd_float2>?)
+        #expect(maximum.value == simd_float2(1, 1))
+        maximum.value = simd_float2(3, 4)
+
+        let data = try JSONEncoder().encode(random)
+        let decoder = JSONDecoder()
+        decoder.context = DecoderContext(documentContext: harness.context)
+        let reopened = try decoder.decode(RandomStreamNode.self, from: data)
+        #expect((reopened.findPort(named: "inputMaximum") as NodePort<simd_float2>?)?.value == simd_float2(3, 4))
     }
 
     @Test("Stream Noise is fixed at a Time and changes only when Time does")

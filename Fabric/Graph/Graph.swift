@@ -109,7 +109,7 @@ internal import AnyCodable
     @ObservationIgnored private var cachedPublishedOutputPortsRevision: Int?
     @ObservationIgnored private var cachedPublishedOutputPorts: [Port] = []
   
-    @ObservationIgnored weak var lastNode:(Node)? = nil
+    @ObservationIgnored public internal(set) weak var lastNode:(Node)? = nil
 
     public func markConnectionTopologyChanged()
     {
@@ -562,8 +562,9 @@ internal import AnyCodable
 
     /// Rewrites absolute static file references at save time, making those
     /// inside the document directory relative. Relative references persist as
-    /// written, wherever the document is saved.
-    public func rewriteFileReferences(relativeTo directoryURL: URL?)
+    /// written, wherever the document is saved, unless `sourceDirectoryURL`
+    /// says what they are relative to now.
+    public func rewriteFileReferences(relativeTo directoryURL: URL?, resolvingAgainst sourceDirectoryURL: URL? = nil)
     {
         for node in self.nodes
         {
@@ -575,7 +576,7 @@ internal import AnyCodable
                       filePort.connectedOutlets.isEmpty,
                       let reference = filePort.value,
                       // Without a directory, only absolute references resolve.
-                      let sourceURL = URL(fileReference: reference, relativeTo: nil)
+                      let sourceURL = URL(fileReference: reference, relativeTo: sourceDirectoryURL)
                 else { continue }
 
                 let rewrittenReference = sourceURL.fileReference(relativeTo: directoryURL)
@@ -587,7 +588,7 @@ internal import AnyCodable
 
             if let subgraphNode = node as? SubgraphNode
             {
-                subgraphNode.subGraph.rewriteFileReferences(relativeTo: directoryURL)
+                subgraphNode.subGraph.rewriteFileReferences(relativeTo: directoryURL, resolvingAgainst: sourceDirectoryURL)
             }
         }
 
@@ -1879,10 +1880,10 @@ extension Graph
         }
     }
 
-    /// Pastes nodes from the system pasteboard into the graph
+    /// Pastes nodes from the system pasteboard into the graph at the positions they were
+    /// copied from; `GraphCanvasContext.pasteNodes()` places them for interactive paste.
     @discardableResult
-    
-    public func pasteNodesFromPasteboard(offset: CGSize = CGSize(width: 20, height: 20)) -> [Node]
+    public func pasteNodesFromPasteboard() -> [Node]
     {
         guard let data = NSPasteboard.general.data(forType: Graph.nodeClipboardType) else
         {
@@ -1933,7 +1934,6 @@ extension Graph
 
                 if let newNode = self.decodeNode(from: rewrittenMap)
                 {
-                    newNode.offset = newNode.offset + offset
                     newNodes.append(newNode)
                 }
             }

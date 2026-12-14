@@ -12,7 +12,7 @@ import simd
 /// to it, with it (Inclusive) or before it (Exclusive).
 public final class StreamScanNode: StrategyNode
 {
-    override public class var name: String { "Stream Scan" }
+    override public class var name: String { "Stream Sum" }
     override public class var nodeType: Node.NodeType { .Streams }
     override public class var nodeExecutionMode: Node.ExecutionMode { .Processor }
     override public class var nodeTimeMode: Node.TimeMode { .None }
@@ -20,9 +20,9 @@ public final class StreamScanNode: StrategyNode
 
     override public class var strategyOptions: [any NodeStrategyOption] { [PortType.Float, PortType.Int, PortType.Vector2, PortType.Vector3, PortType.Vector4] }
 
-    override public class func registerPorts(context: Context) -> [(name: String, port: Port)]
+    override public class func registerPorts() -> [(name: String, port: Port)]
     {
-        super.registerPorts(context: context) + [
+        super.registerPorts() + [
             ("inputMode", ParameterPort(parameter: StringParameter("Mode", StreamScanMode.inclusive.rawValue,
                                                                    StreamScanMode.allCases.map(\.rawValue), .dropdown,
                                                                    "Inclusive sums each element with those before it; Exclusive only those before it"))),
